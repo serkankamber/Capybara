@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kapibara Kelime Gezgini</title>
+    <!-- Playful Fonts for Kids -->
+    <link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- GSAP for Smooth Animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <!-- Canvas Confetti for Celebration -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <!-- Howler.js for Stable Audio -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+    <!-- Matter.js for 2D Physics -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+    <!-- Refactored Stylesheet -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Persistent Stats Header -->
+    <div class="stats-header">
+        <div class="stat-badge" style="color: var(--primary-dark);">
+            ⭐ Puan: <span id="scoreVal">0</span>
+        </div>
+        <div class="badge-rank" id="rankBadge">🔍 Stajyer Dedektif</div>
+        <div class="stat-badge" style="color: var(--secondary-dark);">
+            🔥 Seri: <span id="comboVal">0</span>x
+        </div>
+        <button id="btnVoice" class="btn-playful btn-secondary" onclick="toggleVoice()" style="padding: 6px 12px; font-size: 13px; box-shadow: 0 3px 0 var(--secondary-dark); background: #ff7675;">🔊 Ses Açık</button>
+        <button id="btnAutoNext" class="btn-playful btn-secondary" onclick="toggleAutoNext()" style="padding: 6px 12px; font-size: 13px; box-shadow: 0 3px 0 var(--secondary-dark); background: #55efc4; margin-left: 5px; color: var(--text-dark);">🤖 Oto-Geçiş: AÇIK</button>
+        <button class="btn-playful btn-secondary" onclick="toggleFullscreen()" style="padding: 6px 12px; font-size: 13px; box-shadow: 0 3px 0 var(--secondary-dark); margin-left: 5px;">📺 Tam Ekran</button>
+    </div>
+
+    <!-- 1. MAP SCREEN (Main Menu) -->
+    <div class="map-screen" id="mapScreen">
+        <h1 class="map-title">KAPİBARA KELİME GEZGİNİ</h1>
+        <p class="map-subtitle">Gizemli adaları keşfet, atasözü ve deyimleri öğrenerek rozetleri topla!</p>
+
+        <div class="map-container">
+            <!-- Background paths drawn via SVG -->
+            <svg class="map-road-svg" viewBox="0 0 700 350" preserveAspectRatio="none" style="position: absolute; top:0; left:0; width:100%; height:100%;">
+                <path d="M 105,275 Q 150,150 225,165 T 365,265 T 495,115 T 605,225" fill="none" stroke="#74b9ff" stroke-width="6" stroke-dasharray="10,8" />
+            </svg>
+
+            <!-- Island Nodes -->
+            <div class="island-node" id="island1" onclick="selectIsland(1)">
+                <div class="island-circle">🌴</div>
+                <div class="island-name">1. Emoji Ormanı</div>
+            </div>
+            <div class="island-node locked" id="island2" onclick="selectIsland(2)">
+                <div class="island-circle">🏜️</div>
+                <div class="island-name">2. Olay Yeri</div>
+            </div>
+            <div class="island-node locked" id="island3" onclick="selectIsland(3)">
+                <div class="island-circle">🏛️</div>
+                <div class="island-name">3. Ayırma Tapınağı</div>
+            </div>
+            <div class="island-node locked" id="island4" onclick="selectIsland(4)">
+                <div class="island-circle">🌉</div>
+                <div class="island-name">4. Köprü Geçidi</div>
+            </div>
+            <div class="island-node locked" id="island5" onclick="selectIsland(5)">
+                <div class="island-circle">🏰</div>
+                <div class="island-name">5. Bilge Sınavı</div>
+            </div>
+        </div>
+
+        <div class="controls-row" style="width: 100%; max-width: 1000px; display: flex; justify-content: center; flex-wrap: wrap; margin-top: 15px;">
+            <button class="btn-playful btn-secondary main-menu-btn" onclick="openAlbum()">📖 Çıkartma Albümü</button>
+            <button class="btn-playful btn-secondary main-menu-btn" onclick="openBadges()" style="background:#6c5ce7; box-shadow:0 6px 0 #4834d4;">🏆 Rozet Odası</button>
+            <button class="btn-playful btn-secondary main-menu-btn" onclick="openShop()" style="background:#fd79a8; box-shadow:0 6px 0 #e84393;">🛍️ Kapibara Mağazası</button>
+            <button class="btn-playful btn-secondary main-menu-btn" onclick="openArcade()" style="background:#00cec9; box-shadow:0 6px 0 #00b894;">🎮 Kelime Avı</button>
+            <button class="btn-playful btn-secondary main-menu-btn" onclick="openHowToPlay()" style="background:#f39c12; box-shadow:0 6px 0 #d35400;">❓ Nasıl Oynanır?</button>
+            <button class="btn-playful btn-success main-menu-btn" onclick="resetProgress()" style="box-shadow: 0 6px 0 var(--success-dark);">🔄 Sıfırla</button>
+        </div>
+    </div>
+
+    <!-- 2. GAME SCREEN -->
+    <div class="game-screen hidden" id="gameScreen">
+        <!-- Mascot Area -->
+        <div class="mascot-area">
+            <svg id="piri-mascot" viewBox="0 0 150 150" width="120" height="120">
+                <defs>
+                    <radialGradient id="capyBodyGrad" cx="35%" cy="35%" r="65%">
+                        <stop offset="0%" stop-color="#b07d62"/>
+                        <stop offset="60%" stop-color="#8c6239"/>
+                        <stop offset="100%" stop-color="#5c3f21"/>
+                    </radialGradient>
+                    <radialGradient id="capySnoutGrad" cx="50%" cy="30%" r="50%">
+                        <stop offset="0%" stop-color="#e3ab72"/>
+                        <stop offset="100%" stop-color="#a06e46"/>
+                    </radialGradient>
+                    <radialGradient id="capyEarGrad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#b07d62"/>
+                        <stop offset="100%" stop-color="#704b2b"/>
+                    </radialGradient>
+                </defs>
+                <ellipse cx="75" cy="135" rx="35" ry="8" fill="rgba(0,0,0,0.1)"/>
+                <g id="piri-body">
+                    <!-- Left Ear -->
+                    <path id="piri-wing-l" d="M 45,60 C 32,50 25,60 38,72 Z" fill="url(#capyEarGrad)" stroke="#5c3f21" stroke-width="1.5"/>
+                    <!-- Right Ear -->
+                    <path id="piri-wing-r" d="M 105,60 C 118,50 125,60 112,72 Z" fill="url(#capyEarGrad)" stroke="#5c3f21" stroke-width="1.5"/>
+                    <!-- Main Body -->
+                    <rect id="piri-body" x="40" y="55" width="70" height="75" rx="35" ry="35" fill="url(#capyBodyGrad)" stroke="#422c17" stroke-width="2.5"/>
+                    <!-- Snout Area -->
+                    <rect x="55" y="85" width="40" height="28" rx="14" fill="url(#capySnoutGrad)" stroke="#704b2b" stroke-width="1.5"/>
+                    <!-- Snout Nose -->
+                    <ellipse id="piri-beak" cx="75" cy="93" rx="7" ry="4" fill="#2d3436"/>
+                    <!-- Mouth line -->
+                    <path d="M 70,103 Q 75,106 80,103" fill="none" stroke="#2d3436" stroke-width="2"/>
+                    <!-- Left Eye -->
+                    <g id="piri-eye-l">
+                        <circle cx="62" cy="78" r="6" fill="#FFF" stroke="#2d3436" stroke-width="1.5"/>
+                        <circle id="piri-pupil-l" cx="63" cy="78" r="3" fill="#2d3436"/>
+                    </g>
+                    <!-- Right Eye -->
+                    <g id="piri-eye-r">
+                        <circle cx="88" cy="78" r="6" fill="#FFF" stroke="#2d3436" stroke-width="1.5"/>
+                        <circle id="piri-pupil-r" cx="87" cy="78" r="3" fill="#2d3436"/>
+                    </g>
+                    <!-- Blushing Cheeks -->
+                    <circle id="piri-blush-l" cx="50" cy="85" r="4" fill="#ff8787" opacity="0.6"/>
+                    <circle id="piri-blush-r" cx="100" cy="85" r="4" fill="#ff8787" opacity="0.6"/>
+                    
+                    <!-- Accessories -->
+                    <!-- Cap / Hat -->
+                    <path id="acc-hat" d="M 45,52 C 45,25 105,25 105,52 C 115,52 115,57 105,57 L 45,57 C 35,57 35,52 45,52 Z" fill="#8B5A2B" stroke="#5C3A21" stroke-width="2" style="display: none;"/>
+                    <rect id="acc-hat-band" x="48" y="47" width="54" height="5" fill="#d63031" style="display: none;"/>
+                    <!-- Sunglasses -->
+                    <g id="acc-glasses" style="display: none;">
+                        <circle cx="60" cy="75" r="10" fill="rgba(45, 52, 54, 0.95)" stroke="#1e272e" stroke-width="2"/>
+                        <circle cx="90" cy="75" r="10" fill="rgba(45, 52, 54, 0.95)" stroke="#1e272e" stroke-width="2"/>
+                        <line x1="70" y1="75" x2="80" y2="75" stroke="#1e272e" stroke-width="3"/>
+                        <circle cx="58" cy="72" r="3" fill="#fff" opacity="0.7"/>
+                        <circle cx="88" cy="72" r="3" fill="#fff" opacity="0.7"/>
+                    </g>
+                    <!-- Scarf -->
+                    <g id="acc-scarf" style="display: none;">
+                        <rect x="50" y="105" width="50" height="12" rx="6" fill="#ff7675" stroke="#d63031" stroke-width="2"/>
+                        <path d="M 85,110 L 95,130 C 95,130 102,128 100,120 L 93,110 Z" fill="#ff7675" stroke="#d63031" stroke-width="2"/>
+                    </g>
+                    <!-- Magnifying glass -->
+                    <g id="acc-glass" style="display: none;">
+                        <line x1="108" y1="85" x2="125" y2="105" stroke="#8B5A2B" stroke-width="5"/>
+                        <circle cx="108" cy="85" r="12" fill="rgba(116, 185, 255, 0.4)" stroke="#2d3436" stroke-width="2"/>
+                    </g>
+                </g>
+            </svg>
+        </div>
+
+        <div class="question-card">
+            <div class="q-tag" id="qTag">GÖREV 1</div>
+            <div class="q-emoji hidden" id="qEmoji"></div>
+            <div class="q-text" id="qText">Soru yükleniyor...</div>
+        </div>
+
+        <!-- Hint box -->
+        <div class="hint-box" id="hintBox"></div>
+        <!-- Meaning & Sentence box -->
+        <div class="hint-box" id="meaningBox" style="background: #eefbff; border-color: var(--secondary); color: var(--secondary-dark); display: none;"></div>
+
+        <!-- Options Container -->
+        <div class="options-grid" id="optionsGrid"></div>
+
+        <!-- Sorting Chests (Only in Sorting Temple) -->
+        <div class="sorting-area hidden" id="sortingArea">
+            <div class="sorting-bin atasozu-bin" onclick="handleSortChoice('atasozu')">
+                <h3>📢 Atasözü</h3>
+                <p>(Öğüt / Cümle)</p>
+            </div>
+            <div class="sorting-bin deyim-bin" onclick="handleSortChoice('deyim')">
+                <h3>🎭 Deyim</h3>
+                <p>(Durum / -mak, -mek)</p>
+            </div>
+        </div>
+
+        <!-- Next Question Button (Manual Mode) -->
+        <div style="margin-top: 10px; margin-bottom: 15px; display: flex; justify-content: center; width: 100%;">
+            <button id="btnNextQuestion" class="btn-playful btn-success hidden" onclick="advanceQuestion()" style="width: 100%; font-size: 18px; padding: 14px; justify-content: center; box-shadow: 0 6px 0 var(--success-dark);">Sonraki Soru ➔</button>
+        </div>
+
+        <!-- Action Row -->
+        <div class="controls-row">
+            <button class="btn-playful btn-secondary" onclick="backToMap()">🗺️ Harita</button>
+            <button class="btn-playful btn-success" onclick="showMeaningAndSentence()">📖 Anlam & Örnek</button>
+            <button class="btn-playful" style="background:#fdcb6e; box-shadow: 0 6px 0 #b7791f;" onclick="triggerHint()">💡 Akıllı İpucu</button>
+        </div>
+    </div>
+
+    <!-- 3. END GAME SUCCESS SCREEN -->
+    <div class="end-screen hidden" id="endScreen">
+        <h1 class="end-title">🎉 Harika İş Çıkardın!</h1>
+        <p style="font-size: 18px; font-weight:600;" id="endMessage">Bölümü tamamlayarak tüm gizemi çözdün.</p>
+
+        <div class="daily-mission-card">
+            <h3 style="color:var(--success-dark); margin-bottom: 6px;">🌟 GÜNLÜK GERÇEK HAYAT GÖREVİ:</h3>
+            <p id="dailyMissionText">Yarın bir arkadaşına kazandığın yeni atasözünü söyle!</p>
+        </div>
+
+        <button class="btn-playful btn-success" onclick="backToMap()">Haritaya Dön ➔</button>
+    </div>
+</div>
+
+<!-- STICKER ALBUM MODAL -->
+<div class="modal-overlay" id="albumOverlay" onclick="closeAlbum()">
+    <div class="album-modal" onclick="event.stopPropagation()">
+        <div class="album-header">
+            <h2>📖 Bilge Çıkartma Albümü</h2>
+            <button class="btn-playful" onclick="closeAlbum()" style="padding: 6px 12px; font-size:14px; box-shadow:0 3px 0 var(--primary-dark);">Kapat</button>
+        </div>
+        <div class="album-tabs">
+            <div class="album-tab active" id="tabProverbs" onclick="switchAlbumTab('proverbs')">📢 Atasözleri (<span id="unlockedProverbsCount">0</span>/100)</div>
+            <div class="album-tab" id="tabIdioms" onclick="switchAlbumTab('idioms')">🎭 Deyimler (<span id="unlockedIdiomsCount">0</span>/100)</div>
+            <div class="album-tab" id="tabCanvas" onclick="switchAlbumTab('canvas')">🎨 Sticker Tuvali</div>
+            <div class="album-tab" id="tabDict" onclick="switchAlbumTab('dict')">📚 Bilge Sözlük</div>
+        </div>
+        <div class="album-grid" id="albumGrid">
+            <!-- Dynamically populated card grid -->
+        </div>
+        
+        <!-- Sticker Canvas Tab -->
+        <div class="canvas-area-container hidden" id="canvasAreaContainer" style="display:flex; flex-direction:column; align-items:center; gap:15px; width:100%; height:100%; overflow:hidden; padding:10px;">
+            <div id="stickerCanvas" class="sticker-canvas" style="width: 100%; max-width: 600px; height: 280px; background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%); border-radius: 20px; border: 4px solid var(--secondary); position: relative; overflow: hidden; box-shadow: inset 0 0 15px rgba(0,0,0,0.15);">
+                <!-- Placed stickers go here -->
+            </div>
+            <div class="canvas-toolbar" style="display:flex; justify-content:space-between; width:100%; max-width:600px; gap:10px; flex-shrink:0;">
+                <div style="display:flex; gap:8px;">
+                    <button class="btn-playful btn-secondary" onclick="changeCanvasBg('orman')" style="padding: 6px 12px; font-size:12px; box-shadow:0 3px 0 var(--secondary-dark);">🌲 Orman</button>
+                    <button class="btn-playful btn-secondary" onclick="changeCanvasBg('gokyuzu')" style="padding: 6px 12px; font-size:12px; box-shadow:0 3px 0 var(--secondary-dark); background:#00cec9;">☁️ Gökyüzü</button>
+                    <button class="btn-playful btn-secondary" onclick="changeCanvasBg('kale')" style="padding: 6px 12px; font-size:12px; box-shadow:0 3px 0 var(--secondary-dark); background:#6c5ce7;">🏰 Kale</button>
+                </div>
+                <button class="btn-playful btn-success" onclick="saveCanvasScene()" style="padding: 6px 12px; font-size:12px; box-shadow:0 3px 0 var(--success-dark);">💾 Sahneyi Kaydet</button>
+            </div>
+            <div style="width:100%; max-width:600px; text-align:left; font-weight:800; font-size:14px; margin-top:5px; flex-shrink:0;">👇 Yapıştırmak için Açık Bir Sticker Seç:</div>
+            <div class="unlocked-stickers-tray" id="stickersTray" style="display:flex; gap:10px; overflow-x:auto; width:100%; max-width:600px; padding:10px 5px; background:#f5f6fa; border-radius:12px; border:2px solid #dfe6e9; flex-shrink:0;">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+        
+        <!-- Dictionary Tab -->
+        <div class="canvas-area-container hidden" id="dictAreaContainer" style="display:flex; flex-direction:column; width:100%; height:100%; overflow:hidden; padding:10px; box-sizing:border-box;">
+            <input type="text" id="dictSearchInput" placeholder="🔍 Sözlükte ara (örn: göze girmek, damlaya damlaya)..." oninput="filterDictionary()" style="padding: 10px 14px; width: 100%; border-radius: 12px; border: 3px solid var(--secondary); font-family:inherit; font-weight:800; margin-bottom: 8px; box-sizing:border-box; font-size:13px; outline:none; box-shadow: 0 4px 0 rgba(0,0,0,0.05); flex-shrink:0;">
+            <!-- Alphabet filters -->
+            <div id="dictAlphabetFilters" style="display:flex; gap:5px; overflow-x:auto; width:100%; padding-bottom:6px; margin-bottom:8px; flex-shrink:0;">
+                <!-- Populated dynamically -->
+            </div>
+            <!-- Scrollable list of dictionary cards -->
+            <div class="album-grid" id="dictGrid" style="gap:12px; overflow-y:auto; flex-grow:1; display:grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); padding:5px;">
+                <!-- Dictionary items -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Detail display popup -->
+<div class="detail-popup" id="detailPopup">
+    <h3 id="popupTitle" style="color:var(--primary-dark); margin-bottom:6px;"></h3>
+    <p id="popupMeaning" style="font-size:14px; font-weight:600; margin-bottom:8px;"></p>
+    <p id="popupStory" style="font-size:13px; color:#636e72; font-style:italic;"></p>
+</div>
+
+<!-- ARCADE SCREEN (Kelime Avı) -->
+<div class="modal-overlay" id="arcadeScreen">
+    <div class="album-modal" style="width: 95%; max-width: 1000px; height: 85vh; max-height: 90vh; background: linear-gradient(135deg, #f1f8e9 0%, #ffe0b2 100%); border-radius: 28px; border: 4px solid var(--secondary); padding: 20px; box-sizing:border-box; display:flex; flex-direction:column; overflow:hidden;">
+        <!-- Stats Header inside -->
+        <div class="stats-header" style="background:rgba(255,255,255,0.85); border-radius:15px; padding:8px 12px; margin-bottom:15px; display:flex; justify-content:space-between; align-items:center; flex-shrink:0;">
+            <div style="display:flex; gap:8px;">
+                <button class="btn-playful btn-secondary" onclick="closeArcade()" style="padding: 6px 12px; font-size: 13px; box-shadow: 0 3px 0 var(--secondary-dark);">🚪 Çık</button>
+                <button class="btn-playful btn-secondary" onclick="toggleFullscreen()" style="padding: 6px 12px; font-size: 13px; box-shadow: 0 3px 0 var(--secondary-dark);">📺 Tam Ekran</button>
+            </div>
+            <div style="font-weight:800; font-size:15px; color:var(--text-dark);">
+                🎈 Skor: <span id="arcadeScoreVal">0</span>
+            </div>
+            <div style="font-weight:800; font-size:15px; color:var(--primary-dark);">
+                ⏱️ Süre: <span id="arcadeTimeVal">30</span>s
+            </div>
+        </div>
+
+        <div class="question-card" style="margin-bottom: 15px; background:white; min-height:90px; flex-shrink:0;">
+            <div class="q-tag" style="background:var(--secondary); color:white;">BALON PATLATMA</div>
+            <div class="q-text" id="arcadeQuestionText" style="font-size: 18px; font-weight:800; text-align:center; padding:10px;">Eksik atasözü kelimesini bul!</div>
+        </div>
+
+        <!-- Playfield -->
+        <div id="arcadePlayfield" style="width: 100%; height: 300px; background: #eefbff; border: 3px solid var(--secondary); border-radius: 20px; position: relative; overflow: hidden; box-shadow: inset 0 0 15px rgba(0,0,0,0.1); flex-grow:1; min-height:250px;">
+            <!-- Start Overlay -->
+            <div id="arcadeStartOverlay" style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; z-index:10; border-radius:16px;">
+                <h2 style="font-family:'Bubblegum Sans', sans-serif; font-size:28px; margin-bottom:10px; color:#fffbe0;">🎈 Kelime Avı 🎈</h2>
+                <p style="font-size:13px; text-align:center; padding:0 20px; margin-bottom:15px; line-height:1.4; font-weight:600;">Düşen balonlardan atasözünü tamamlayan doğru kelime balonunu bul ve patlat!</p>
+                <button class="btn-playful btn-success" onclick="startArcadeGame()" style="font-size:18px; padding:12px 24px; box-shadow: 0 5px 0 var(--success-dark);">Oyunu Başlat ➔</button>
+            </div>
+            
+            <!-- Game Over Overlay -->
+            <div id="arcadeGameOverOverlay" style="position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.75); display:none; flex-direction:column; align-items:center; justify-content:center; color:white; z-index:10; border-radius:16px;">
+                <h2 style="font-family:'Bubblegum Sans', sans-serif; font-size:28px; margin-bottom:10px; color:#fffbe0;">⏱️ OYUN BİTTİ!</h2>
+                <div style="font-size:18px; font-weight:800; margin-bottom:5px;">Toplam Skor: <span id="goScore">0</span></div>
+                <div style="font-size:14px; font-weight:600; color:#55efc4; margin-bottom:15px;">Kazanılan ⭐ Puan: +<span id="goPoints">0</span></div>
+                <button class="btn-playful btn-success" onclick="startArcadeGame()" style="font-size:16px; padding:12px 24px; box-shadow: 0 5px 0 var(--success-dark); margin-bottom:10px;">Tekrar Oyna ➔</button>
+                <button class="btn-playful btn-secondary" onclick="closeArcade()" style="font-size:13px; padding:8px 16px; box-shadow: 0 3px 0 var(--secondary-dark);">Çıkış</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SHOP MODAL -->
+<div class="modal-overlay" id="shopOverlay" onclick="closeShop()">
+    <div class="album-modal" style="max-height: 85vh;" onclick="event.stopPropagation()">
+        <div class="album-header">
+            <h2>🛍️ Kapibara Kozmetik Mağazası</h2>
+            <button class="btn-playful" onclick="closeShop()" style="padding: 6px 12px; font-size:14px; box-shadow:0 3px 0 var(--primary-dark);">Kapat</button>
+        </div>
+        
+        <!-- Point balance banner -->
+        <div style="background:var(--accent); border-radius:15px; padding:12px; font-weight:800; font-size:16px; color:var(--text-dark); text-align:center; border:2px dashed var(--accent-dark); margin-bottom:15px; flex-shrink:0;">
+            ⭐ Mevcut Bakiye: <span id="shopPoints">0</span> Puan
+        </div>
+
+        <!-- Mascot Preview in Shop -->
+        <div style="display:flex; justify-content:center; margin-bottom:15px; background:white; border-radius:20px; padding:10px; border:2px solid #dfe6e9; width:100%; max-width:200px; margin-left:auto; margin-right:auto; flex-shrink:0;">
+            <svg id="piri-shop-preview" viewBox="0 0 150 150" width="120" height="120">
+                <!-- Copied dynamically -->
+            </svg>
+        </div>
+
+        <div class="album-grid" id="shopGrid" style="gap:15px; overflow-y:auto; max-height: 40vh; display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); padding:10px;">
+            <!-- Shop items dynamically rendered here -->
+        </div>
+    </div>
+</div>
+
+<!-- BADGES MODAL -->
+<div class="modal-overlay" id="badgesOverlay" onclick="closeBadges()">
+    <div class="album-modal" style="max-height: 85vh;" onclick="event.stopPropagation()">
+        <div class="album-header">
+            <h2>🏆 Başarı ve Rozet Odası</h2>
+            <button class="btn-playful" onclick="closeBadges()" style="padding: 6px 12px; font-size:14px; box-shadow:0 3px 0 var(--primary-dark);">Kapat</button>
+        </div>
+        
+        <!-- Streak banner -->
+        <div id="streakBanner" style="background:var(--accent); border-radius:15px; padding:12px; font-weight:800; font-size:15px; color:var(--text-dark); text-align:center; border:2px dashed var(--accent-dark); margin-bottom:15px; flex-shrink:0;">
+            🔥 Günlük Giriş Serin: <span id="streakDays">1</span> Gün! (Seriyi devam ettirmek için her gün oyna!)
+        </div>
+
+        <div class="album-grid" id="badgesGrid" style="gap:15px; overflow-y:auto; max-height: 50vh; display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); padding:10px;">
+            <!-- Badges dynamically rendered here -->
+        </div>
+    </div>
+</div>
+
+<!-- HOW TO PLAY MODAL -->
+<div class="modal-overlay" id="howToPlayOverlay" onclick="closeHowToPlay()">
+    <div class="album-modal" onclick="event.stopPropagation()" style="max-width: 700px; height: 80vh;">
+        <div class="album-header">
+            <h2>❓ Nasıl Oynanır?</h2>
+            <button class="btn-playful" onclick="closeHowToPlay()" style="padding: 6px 12px; font-size:14px; box-shadow:0 3px 0 var(--primary-dark);">Kapat</button>
+        </div>
+        <div style="flex-grow: 1; overflow-y: auto; padding: 15px; font-family:'Outfit', sans-serif; font-size:14px; line-height:1.6; color:var(--text-dark);">
+            <h3 style="color:var(--primary); margin-bottom:10px;">🌟 Oyuna Giriş ve Amaç</h3>
+            <p style="margin-bottom:15px;"><strong>Kapibara Kelime Gezgini</strong>, Türkçemizin en zengin kültürel mirasları olan atasözü ve deyimleri eğlenceli oyun modlarıyla öğreten eğitici bir macera oyunudur. Amacınız haritadaki 5 gizemli adayı tamamlamak, puanları toplamak ve albümdeki 200 adet atasözü ile deyimi açarak bilge bir dedektif olmaktır!</p>
+            
+            <h3 style="color:var(--primary); margin-bottom:10px;">🌴 5 Gizemli Ada ve Oyun Modları</h3>
+            <div style="margin-bottom:15px; padding-left:10px; border-left:3px solid var(--secondary);">
+                <p style="margin-bottom:8px;"><strong>1. Ada - Emoji Ormanı:</strong> Ekranda gösterilen emoji ipuçlarını inceleyerek bunların hangi atasözü veya deyimi temsil ettiğini tahmin edin.</p>
+                <p style="margin-bottom:8px;"><strong>2. Ada - Olay Yeri:</strong> Size anlatılan kısa senaryoyu (hikayeyi) okuyarak bu durum için en uygun olan atasözü/deyimi şıklar arasından bulun.</p>
+                <p style="margin-bottom:8px;"><strong>3. Ada - Ayırma Tapınağı:</strong> Ekranda beliren ifadenin bir <em>Atasözü</em> mü yoksa <em>Deyim</em> mi olduğunu doğru tapınak bölmesine tıklayarak seçin.</p>
+                <p style="margin-bottom:8px;"><strong>4. Ada - Köprü Geçidi:</strong> Karışık verilen kelime taşlarını sürükleyip boşluklara doğru sırayla yerleştirerek köprüyü tamamlayın.</p>
+                <p><strong>5. Ada - Bilge Sınavı:</strong> Karışık soru türlerinden oluşan zorlu final etabını tamamlayarak adayı ve bilge dedektiflik rozetini kilitleyin!</p>
+            </div>
+            
+            <h3 style="color:var(--primary); margin-bottom:10px;">🎮 Ekstra Modlar ve Özellikler</h3>
+            <div style="margin-bottom:15px; padding-left:10px; border-left:3px solid var(--accent-dark);">
+                <p style="margin-bottom:8px;"><strong>🎈 Kelime Avı (Arcade):</strong> Fizik tabanlı bu modda gökyüzünden süzülen balonlar arasından atasözündeki boşluğu dolduran doğru balonları patlatarak süre dolmadan en yüksek skora ulaşın!</p>
+                <p style="margin-bottom:8px;"><strong>📖 Çıkartma Albümü:</strong> Öğrendiğiniz atasözleri ve deyimler albümde sticker olarak açılır. Stickerların üzerine tıklayarak hikaye ve detaylı anlamlarını okuyabilirsiniz.</p>
+                <p style="margin-bottom:8px;"><strong>🎨 Sticker Tuvali:</strong> Kilidini açtığınız eğlenceli stickerları tuval üzerine sürükleyerek kendi görsel kompozisyonlarınızı oluşturun!</p>
+                <p><strong>🛍️ Kapibara Mağazası:</strong> Kazandığınız puanlarla sevimli kapibaranıza havalı şapkalar, gözlükler ve aksesuarlar satın alın.</p>
+            </div>
+            
+            <h3 style="color:var(--primary); margin-bottom:10px;">💡 Yardımcı Araçlar</h3>
+            <p>Bir soruda zorlandığınızda <strong>💡 Akıllı İpucu</strong> butonuna tıklayarak ipucu alabilir, <strong>📖 Anlam & Örnek</strong> butonuyla açıklamaları okuyabilirsiniz. Doğru cevaplar size puan kazandırırken seri cevaplar kombo çarpanınızı arttırır!</p>
+        </div>
+    </div>
+</div>
+
+<!-- Refactored Scripts -->
+<script src="db.js"></script>
+<script src="audio.js"></script>
+<script src="ui.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
